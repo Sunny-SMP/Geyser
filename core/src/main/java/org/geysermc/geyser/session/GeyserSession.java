@@ -129,6 +129,7 @@ import org.geysermc.geyser.api.network.MessageDirection;
 import org.geysermc.geyser.api.network.Network;
 import org.geysermc.geyser.api.network.RemoteServer;
 import org.geysermc.geyser.api.skin.SkinData;
+import org.geysermc.geyser.api.skin.SkinGeometry;
 import org.geysermc.geyser.api.util.PlatformType;
 import org.geysermc.geyser.command.CommandRegistry;
 import org.geysermc.geyser.command.GeyserCommandSource;
@@ -294,6 +295,12 @@ public class GeyserSession implements GeyserConnection, GeyserCommandSource, Jav
     private BedrockClientData clientData;
     @Accessors(fluent = true)
     private String locale = GeyserLocale.getDefaultLocale();
+    /**
+     * This player's own Bedrock skin geometry, used as a fallback when no Java skin can be applied to them.
+     * Read from skin threads, hence volatile.
+     */
+    @Setter
+    private volatile @Nullable SkinGeometry bedrockGeometry;
     /**
      * Used for Floodgate skin uploading
      */
