@@ -139,25 +139,37 @@ public class VanillaEntityType<T extends Entity> extends EntityTypeDefinition<T>
 
         @Override
         public VanillaEntityType<T> build() {
-            if (type == null) {
-                throw new IllegalStateException("Missing entity type!");
-            }
+            return build(true);
+        }
 
-            if (bedrockDefinition == null) {
-                Identifier identifier = bedrockIdentifier == null ? type.identifier() : IdentifierImpl.parse(bedrockIdentifier);
-                if (Registries.BEDROCK_ENTITY_DEFINITIONS.get().containsKey(identifier)) {
-                    throw new IllegalStateException("Duplicate bedrock identifier: " + bedrockIdentifier);
+        /**
+         * @param register whether to register this entity in the Registries for entity types. Generally this should be
+         * set to false if we're not expecting this entity to spawn from the network.
+         */
+        public VanillaEntityType<T> build(boolean register) {
+            if (register) {
+                if (type == null) {
+                    throw new IllegalStateException("Missing entity type!");
                 }
 
-                bedrockDefinition = BedrockEntityDefinition.builder()
-                    .properties(propertiesBuilder)
-                    .identifier(identifier)
-                    .build();
-                Registries.BEDROCK_ENTITY_DEFINITIONS.register(identifier, bedrockDefinition);
+                if (bedrockDefinition == null) {
+                    Identifier identifier = bedrockIdentifier == null ? type.identifier() : IdentifierImpl.parse(bedrockIdentifier);
+                    if (Registries.BEDROCK_ENTITY_DEFINITIONS.get().containsKey(identifier)) {
+                        throw new IllegalStateException("Duplicate bedrock identifier: " + bedrockIdentifier);
+                    }
+
+                    bedrockDefinition = BedrockEntityDefinition.builder()
+                        .properties(propertiesBuilder)
+                        .identifier(identifier)
+                        .build();
+                    Registries.BEDROCK_ENTITY_DEFINITIONS.register(identifier, bedrockDefinition);
+                }
             }
 
             VanillaEntityType<T> definition = new VanillaEntityType<>(factory, type, width, height, offset, bedrockDefinition, translators);
-            BuiltInJavaRegistries.ENTITY_TYPE.register(type.mcpl().ordinal(), MinecraftKey.identifierToKey(type.identifier()), definition);
+            if (register && type != null) {
+                BuiltInJavaRegistries.ENTITY_TYPE.register(type.mcpl().ordinal(), MinecraftKey.identifierToKey(type.identifier()), definition);
+            }
             return definition;
         }
     }
