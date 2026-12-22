@@ -9,6 +9,8 @@ java {
 }
 
 repositories {
+    // The plugin portal redirects to Maven Central, which rate-limits GitHub Actions. Paper's repo mirrors it.
+    maven("https://repo.papermc.io/repository/maven-public/")
     gradlePluginPortal()
 
     maven("https://repo.opencollab.dev/maven-snapshots/")

@@ -28,13 +28,13 @@ dependencies {
 repositories {
     mavenLocal()
 
-    mavenCentral()
+    // Paper, Velocity. Also mirrors Maven Central, which rate-limits GitHub Actions, so keep this first
+    maven("https://repo.papermc.io/repository/maven-public")
 
     // Floodgate, Cumulus etc.
     maven("https://repo.opencollab.dev/main")
 
-    // Paper, Velocity
-    maven("https://repo.papermc.io/repository/maven-public")
+    mavenCentral()
 
     // Spigot
     maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots") {
