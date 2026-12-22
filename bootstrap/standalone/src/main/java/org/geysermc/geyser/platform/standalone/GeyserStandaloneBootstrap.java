@@ -26,6 +26,7 @@
 package org.geysermc.geyser.platform.standalone;
 
 import io.netty.util.ResourceLeakDetector;
+import io.papermc.pearl.console.log4j.ConsoleShutdown;
 import lombok.Getter;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
@@ -77,6 +78,10 @@ public class GeyserStandaloneBootstrap implements GeyserBootstrap {
         if (System.getProperty("io.netty.leakDetection.level") == null) {
             ResourceLeakDetector.setLevel(ResourceLeakDetector.Level.DISABLED); // Can eat performance
         }
+
+        // Must run before logging starts, or log4j's and jline's hooks race ours
+        ConsoleShutdown.disableDefaultHooks();
+        Runtime.getRuntime().addShutdownHook(new Thread(ConsoleShutdown::shutdown, "Console shutdown"));
 
         System.setProperty("java.util.logging.manager", "org.apache.logging.log4j.jul.LogManager");
         GeyserStandaloneLogger.setupStreams();
@@ -222,6 +227,7 @@ public class GeyserStandaloneBootstrap implements GeyserBootstrap {
 
     @Override
     public void onGeyserShutdown() {
+        geyserLogger.stopping();
         geyser.shutdown();
         System.exit(0);
     }
