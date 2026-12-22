@@ -25,8 +25,10 @@
 
 package org.geysermc.geyser.platform.standalone;
 
+import io.papermc.pearl.console.ConsoleKeys;
+import io.papermc.pearl.console.PearlConsole;
+import io.papermc.pearl.console.log4j.PearlConsoleAppender;
 import lombok.extern.slf4j.Slf4j;
-import net.minecrell.terminalconsole.SimpleTerminalConsole;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -39,10 +41,10 @@ import org.geysermc.geyser.command.GeyserCommandSource;
 import org.geysermc.geyser.text.ChatColor;
 import org.jline.reader.Candidate;
 import org.jline.reader.LineReader;
-import org.jline.reader.LineReaderBuilder;
+import org.slf4j.LoggerFactory;
 
 @Slf4j
-public class GeyserStandaloneLogger extends SimpleTerminalConsole implements GeyserLogger, GeyserCommandSource {
+public class GeyserStandaloneLogger implements GeyserLogger, GeyserCommandSource {
     private static final Logger logger = LogManager.getLogger("GeyserConsole");
 
     /**
@@ -53,31 +55,55 @@ public class GeyserStandaloneLogger extends SimpleTerminalConsole implements Gey
         System.setErr(IoBuilder.forLogger(logger).setLevel(Level.ERROR).buildPrintStream());
     }
 
-    @Override
-    protected LineReader buildReader(LineReaderBuilder builder) {
-        builder.completer((reader, line, candidates) -> {
-            var suggestions = GeyserImpl.getInstance().commandRegistry().suggestionsFor(this, line.line());
-            for (var suggestion : suggestions.list()) {
-                candidates.add(new Candidate(suggestion.suggestion()));
-            }
-        });
-        return super.buildReader(builder);
+    private final PearlConsole console = PearlConsole.builder()
+        .logger(LoggerFactory.getLogger("GeyserConsole"))
+        .commands(this::runCommand)
+        .terminal(terminal -> terminal
+            .reader(builder -> {
+                LineReader reader = builder
+                    .completer((r, line, candidates) -> {
+                        var suggestions = GeyserImpl.getInstance().commandRegistry().suggestionsFor(this, line.line());
+                        for (var suggestion : suggestions.list()) {
+                            candidates.add(new Candidate(suggestion.suggestion()));
+                        }
+                    })
+                    .build();
+                ConsoleKeys.bindKeypad(reader);
+                return reader;
+            })
+            .onInterrupt(line -> {
+                if (line.isEmpty()) {
+                    shutdown();
+                }
+            })
+            .onEndOfFile(this::shutdown))
+        .build();
+
+    {
+        PearlConsoleAppender.attach(console);
     }
 
-    @Override
-    protected boolean isRunning() {
-        return !GeyserImpl.getInstance().isShuttingDown();
+    /**
+     * Reads console commands until {@link #stopping()} is called. Blocks.
+     */
+    public void start() {
+        console.run();
     }
 
-    @Override
-    protected void runCommand(String line) {
+    public void stopping() {
+        console.stopping();
+    }
+
+    private void runCommand(String line) {
+        if (line.isBlank()) {
+            return;
+        }
         // don't block the terminal!
         GeyserImpl geyser = GeyserImpl.getInstance();
         geyser.getScheduledThread().execute(() -> geyser.commandRegistry().runCommand(this, line));
     }
 
-    @Override
-    protected void shutdown() {
+    private void shutdown() {
         GeyserImpl.getInstance().getBootstrap().onGeyserShutdown();
     }
 

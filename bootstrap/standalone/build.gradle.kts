@@ -8,15 +8,20 @@ plugins {
 dependencies {
     api(projects.core)
 
-    implementation(libs.terminalconsoleappender) {
+    implementation(libs.pearl.console.log4j) {
         exclude("org.apache.logging.log4j")
-        exclude("org.jline")
     }
 
     implementation(libs.bundles.jline)
     implementation(libs.bundles.log4j)
 
     implementation(libs.gson.runtime)
+}
+
+indra {
+    javaVersions {
+        target(25)
+    }
 }
 
 application {
@@ -27,6 +32,8 @@ tasks.named<Jar>("jar") {
     manifest {
         // log4j provides multi-release java 9 code which resolves https://github.com/GeyserMC/Geyser/issues/3693
         attributes("Multi-Release" to true)
+        // jline's FFM terminal provider and pearl make native calls
+        attributes("Enable-Native-Access" to "ALL-UNNAMED")
     }
 }
 
@@ -43,7 +50,7 @@ tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar> {
 tasks.named<JavaExec>("run") {
     val dir = projectDir.resolve("run")
     dir.mkdirs()
-    jvmArgs("-Dio.netty.leakDetection.level=PARANOID")
+    jvmArgs("-Dio.netty.leakDetection.level=PARANOID", "--enable-native-access=ALL-UNNAMED")
     workingDir = dir
 
     standardInput = System.`in`
