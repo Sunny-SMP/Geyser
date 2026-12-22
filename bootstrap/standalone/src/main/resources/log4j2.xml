@@ -5,17 +5,20 @@
             <PatternLayout pattern="[%d{HH:mm:ss} %pearlHighlight{%level}{FATAL=red, ERROR=red, WARN=bright_yellow, INFO=bright_cyan, DEBUG=green, TRACE=white}] %pearlLegacyMinecraftFormatting{%msg}%n"/>
         </PearlConsole>
         <RollingRandomAccessFile name="File" fileName="logs/latest.log" filePattern="logs/%d{yyyy-MM-dd}-%i.log.gz">
-            <PatternLayout pattern="[%d{HH:mm:ss.SSS} %t/%level] %pearlLegacyMinecraftFormatting{%msg}{strip}%n"/>
+            <PatternLayout pattern="[%d{HH:mm:ss.SSS} %t/%level] %pearlStripAnsi{%pearlLegacyMinecraftFormatting{%msg}{strip}}%n"/>
             <Policies>
                 <TimeBasedTriggeringPolicy/>
                 <OnStartupTriggeringPolicy/>
             </Policies>
         </RollingRandomAccessFile>
+        <Async name="Async">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="File"/>
+        </Async>
     </Appenders>
     <Loggers>
         <Root level="INFO" >
-            <AppenderRef ref="Console"/>
-            <AppenderRef ref="File"/>
+            <AppenderRef ref="Async"/>
             <filters>
                 <!-- The remote Java server dropping our ping connection is expected and spams once per ping interval -->
                 <RegexFilter regex=".*IO error while trying to use legacy ping passthrough.*" onMatch="DENY" onMismatch="NEUTRAL" />
